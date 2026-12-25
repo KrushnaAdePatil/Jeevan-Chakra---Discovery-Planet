@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
         topic,
         message,
       }),
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(3500),
     });
 
     const fsData = await fsRes.json().catch(() => null);
