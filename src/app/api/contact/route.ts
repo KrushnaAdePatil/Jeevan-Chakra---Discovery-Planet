@@ -68,12 +68,16 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Built-in FormSubmit.co AJAX endpoint (zero API key required; owner confirms 1st email)
+    // 3. Built-in FormSubmit.co AJAX endpoint (forward browser Origin/Referer)
+    const origin = req.headers.get("origin") || "https://jeevan-chakra.vercel.app";
+    const referer = req.headers.get("referer") || `${origin}/`;
     const fsRes = await fetch(`https://formsubmit.co/ajax/${OWNER_EMAIL}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        Origin: origin,
+        Referer: referer,
       },
       body: JSON.stringify({
         name,
@@ -83,19 +87,20 @@ export async function POST(req: NextRequest) {
         topic,
         message,
       }),
+      signal: AbortSignal.timeout(7000),
     });
 
-    if (fsRes.ok) {
-      const fsData = await fsRes.json().catch(() => null);
-      if (fsData?.success === "true" || fsData?.success === true) {
-        return NextResponse.json({ ok: true, provider: "formsubmit" });
-      }
+    const fsData = await fsRes.json().catch(() => null);
+    if (fsRes.ok && (fsData?.success === "true" || fsData?.success === true)) {
+      return NextResponse.json({ ok: true, provider: "formsubmit" });
     }
 
     return NextResponse.json(
       {
         ok: false,
-        error: "Could not deliver via server relay right now. You can use Direct Email below.",
+        error:
+          (typeof fsData?.message === "string" && fsData.message) ||
+          "Server relay unavailable right now. Please try Send via Gmail or Open in Email App below.",
       },
       { status: 502 }
     );
