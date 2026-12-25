@@ -9,6 +9,7 @@ import {
   Globe2,
   Heart,
   HelpCircle,
+  Mail,
   Search,
   Sparkles,
   X,
@@ -26,6 +27,7 @@ import SpeciesPhoto from "./species-photo";
 import { prefetchBatchThumbnails } from "./use-wiki-media";
 import { useFavorites } from "./use-favorites";
 import DiscoveryQuiz from "./discovery-quiz";
+import ContactModal from "./contact-modal";
 
 interface HubViewProps {
   onSelectCategory: (cat: CategoryMeta) => void;
@@ -75,6 +77,7 @@ export default function HubView({
   });
   const [query, setQuery] = useState(savedHubState.query);
   const [quizOpen, setQuizOpen] = useState(savedHubState.quizOpen);
+  const [contactOpen, setContactOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
 
@@ -198,6 +201,13 @@ export default function HubView({
             >
               <HelpCircle className="h-3.5 w-3.5" />
               <span>Quiz</span>
+            </button>
+            <button
+              onClick={() => setContactOpen(true)}
+              className="flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:border-sky-300 hover:bg-sky-500/25 cursor-pointer"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>Contact</span>
             </button>
             <div className="relative flex-1 sm:w-72 sm:flex-none">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/45" />
@@ -403,13 +413,22 @@ export default function HubView({
               — {CATEGORIES.length} Master Sections · {ALL_SPECIES.length} Species Catalogued Across Earth&rsquo;s Living &amp; Ancient Kingdoms
             </span>
           </div>
-          <button
-            onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
-            className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/18 cursor-pointer"
-          >
-            <ArrowUp className="h-3.5 w-3.5" />
-            Back to Top
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setContactOpen(true)}
+              className="flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-500/15 px-3.5 py-1.5 text-xs font-medium text-sky-200 transition hover:bg-sky-500/25 cursor-pointer"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>Contact Us</span>
+            </button>
+            <button
+              onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
+              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/18 cursor-pointer"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+              Back to Top
+            </button>
+          </div>
         </div>
       </footer>
 
@@ -419,6 +438,12 @@ export default function HubView({
             onClose={() => setQuizOpen(false)}
             onOpenSpecies={(sp) => onSelectSpecies(sp, { fromQuiz: true })}
           />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {contactOpen && (
+          <ContactModal onClose={() => setContactOpen(false)} />
         )}
       </AnimatePresence>
     </motion.div>
