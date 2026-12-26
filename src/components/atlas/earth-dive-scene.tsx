@@ -104,21 +104,8 @@ function createSoftGlow(inner: string, outer: string): HTMLCanvasElement {
   return c;
 }
 
-const VIDEO_CLIPS: Array<{
-  id: "ocean" | "jungle";
-  label: string;
-  videoId: string;
-  start: number;
-}> = [
-  { id: "ocean", label: "Ocean", videoId: "Yiy8sMasWUc", start: 12 },
-  { id: "jungle", label: "Jungle", videoId: "31kB_wO7Q50", start: 12 },
-];
-
-const CHAPTER_LABELS: Array<{ id: Exclude<IntroChapter, "none" | "earth">; label: string }> = [
-  { id: "clouds", label: "Clouds" },
-  { id: "ocean", label: "Ocean" },
-  { id: "jungle", label: "Jungle" },
-];
+const INTRO_VIDEO_SRC = "/videos/intro.mp4";
+const INTRO_FALLBACK_SEC = 14;
 
 export default function EarthDiveScene({
   mode,
@@ -138,17 +125,12 @@ export default function EarthDiveScene({
 
   const [chapter, setChapter] = useState<IntroChapter>("none");
   const [progress, setProgress] = useState(0);
-  const [preloadVideos, setPreloadVideos] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(false);
+  const introVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
-
-  // Preload Ocean & Jungle streams silently so crossfades have zero black gap!
-  useEffect(() => {
-    const t = setTimeout(() => setPreloadVideos(true), 800);
-    return () => clearTimeout(t);
-  }, []);
 
   const handleSkip = () => {
     if (timelineRef.current) {
@@ -411,11 +393,16 @@ export default function EarthDiveScene({
 
     let mx = 0;
     let my = 0;
-    const onMove = (e: MouseEvent) => {
-      mx = (e.clientX / window.innerWidth - 0.5) * 0.55;
-      my = (e.clientY / window.innerHeight - 0.5) * 0.32;
+    const updatePointer = (clientX: number, clientY: number) => {
+      mx = (clientX / window.innerWidth - 0.5) * 0.55;
+      my = (clientY / window.innerHeight - 0.5) * 0.32;
     };
-    window.addEventListener("mousemove", onMove);
+    const onPointerMove = (e: PointerEvent) => updatePointer(e.clientX, e.clientY);
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
 
     const onResize = () => {
       if (!container) return;
@@ -509,7 +496,8 @@ export default function EarthDiveScene({
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("resize", onResize);
       renderer.dispose();
       earthMap.dispose();
@@ -530,11 +518,7 @@ export default function EarthDiveScene({
     };
   }, []);
 
-  // Combined Fast Seamless Continuous Timeline (~5.2s total):
-  // 0.0 -> 0.8s: Space dive directly into Earth atmosphere
-  // 0.8 -> 2.4s: Native 3D Volumetric Clouds + Rainbow + Soaring Birds
-  // 2.4 -> 3.8s: Preloaded Real Ocean Video (Yiy8sMasWUc)
-  // 3.8 -> 5.2s: Preloaded Real Jungle Video (31kB_wO7Q50) -> Kingdoms Hub!
+  // Seamless Earth Dive -> Full-Screen YouTube Introduction (PeY9pWJ2Mbk) -> Kingdoms Hub!
   useEffect(() => {
     const camera = cameraRef.current;
     if (!camera) return;
@@ -560,8 +544,15 @@ export default function EarthDiveScene({
     if (mode === "diving") {
       const prog = { p: 0 };
       const tl = gsap.timeline({
-        onUpdate: () => setProgress(prog.p),
+        onUpdate: () => {
+          const v = introVideoRef.current;
+          if (!v || !v.duration || Number.isNaN(v.duration)) {
+            setProgress(prog.p);
+          }
+        },
         onComplete: () => {
+          const v = introVideoRef.current;
+          if (v && v.duration && !v.ended && !v.paused) return;
           cloudOpRef.current = 0;
           rainbowOpRef.current = 0;
           oceanOpRef.current = 0;
@@ -574,26 +565,26 @@ export default function EarthDiveScene({
         },
       });
       timelineRef.current = tl;
-      tl.to(prog, { p: 100, duration: 5.2, ease: "none" }, 0);
+      tl.to(prog, { p: 100, duration: INTRO_FALLBACK_SEC, ease: "none" }, 0);
 
-      // Dive straight into Earth (0 -> 0.8s)
+      // Smooth Space dive into Earth (0 -> 0.8s), then local HTML5 <video> intro -> Kingdoms Hub!
       tl.call(() => setChapter("earth"), undefined, 0)
         .to(camera.position, { z: 2.15, y: 0.08, duration: 0.8, ease: "power3.in" }, 0)
-        .to(earthOpRef, { current: 0, duration: 0.4, ease: "power2.in" }, 0.55);
-
-      // Native 3D Clouds + Rainbow + Birds (0.8 -> 2.4s)
-      tl.call(() => setChapter("clouds"), undefined, 0.75)
-        .to(cloudOpRef, { current: 1, duration: 0.45, ease: "power2.out" }, 0.75)
-        .to(rainbowOpRef, { current: 0.9, duration: 0.5, ease: "power2.out" }, 0.95)
-        .to(camera.position, { z: 1.65, y: 0.12, duration: 1.6, ease: "sine.inOut" }, 0.8)
-        .to(rainbowOpRef, { current: 0, duration: 0.35 }, 2.05)
-        .to(cloudOpRef, { current: 0, duration: 0.4, ease: "power2.inOut" }, 2.05);
-
-      // Real Ocean Video Clip (2.4 -> 3.8s)
-      tl.call(() => setChapter("ocean"), undefined, 2.4);
-
-      // Real Jungle Video Clip (3.8 -> 5.2s) -> Auto-open Kingdoms Hub!
-      tl.call(() => setChapter("jungle"), undefined, 3.8);
+        .to(earthOpRef, { current: 0, duration: 0.45, ease: "power2.in" }, 0.5)
+        .call(() => {
+          setChapter("ocean");
+          const v = introVideoRef.current;
+          if (v) {
+            v.currentTime = 0;
+            v.muted = false;
+            setVideoMuted(false);
+            v.play().catch(() => {
+              v.muted = true;
+              setVideoMuted(true);
+              v.play().catch(() => {});
+            });
+          }
+        }, undefined, 0.75);
 
       return () => {
         tl.kill();
@@ -683,72 +674,66 @@ export default function EarthDiveScene({
         </div>
       )}
 
-      {/* Preloaded Seamless Ocean & Jungle Real Video Clips (Zero black gaps!) */}
-      {preloadVideos && mode !== "hub" && (
+      {/* Full-Screen Native HTML5 Video Intro (/videos/intro.mp4 — Zero || icon, Zero YouTube UI) */}
+      {mode === "diving" && (
         <div
-          className={`fixed inset-0 z-20 overflow-hidden transition-opacity duration-700 pointer-events-none ${
-            mode === "diving" && (chapter === "ocean" || chapter === "jungle")
-              ? "opacity-100"
-              : "opacity-0"
+          className={`fixed inset-0 z-20 h-[100dvh] w-screen overflow-hidden bg-black transition-opacity duration-700 pointer-events-none ${
+            chapter === "ocean" ? "opacity-100" : "opacity-0"
           }`}
         >
-          {VIDEO_CLIPS.map((clip) => {
-            const active = mode === "diving" && chapter === clip.id;
-            return (
-              <div
-                key={clip.id}
-                className={`absolute inset-0 overflow-hidden transition-opacity duration-1000 ease-in-out ${
-                  active ? "opacity-100 z-10" : "opacity-0 z-0"
-                }`}
-              >
-                <iframe
-                  src={`https://www.youtube.com/embed/${clip.videoId}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&rel=0&modestbranding=1&showinfo=0&playsinline=1&start=${clip.start}&loop=1&playlist=${clip.videoId}&vq=hd2160`}
-                  title={`${clip.label} Nature View`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  className="pointer-events-none absolute left-1/2 top-1/2 h-[142%] w-[142%] -translate-x-1/2 -translate-y-1/2 border-0"
-                />
-              </div>
-            );
-          })}
+          <video
+            ref={introVideoRef}
+            src={INTRO_VIDEO_SRC}
+            autoPlay
+            playsInline
+            preload="auto"
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              if (v.duration > 0) {
+                setProgress((v.currentTime / v.duration) * 100);
+              }
+            }}
+            onEnded={handleSkip}
+            onError={() => setTimeout(handleSkip, 1200)}
+            className="pointer-events-none h-full w-full object-cover"
+          />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 50%, transparent 58%, rgba(2,6,12,0.5) 100%)",
+            }}
+          />
         </div>
       )}
 
-      {/* Subtle Cinematic Vignette Over Ocean & Jungle Streams */}
-      {mode === "diving" && (chapter === "ocean" || chapter === "jungle") && (
-        <div
-          className="pointer-events-none fixed inset-0 z-30"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 50%, transparent 55%, rgba(2,6,12,0.58) 100%)",
-          }}
-        />
-      )}
-
-      {/* Minimal Floating Pill Controls */}
+      {/* Minimal Floating Pill Controls (Mobile Safe-Area Aware) */}
       {mode === "diving" && (
-        <div className="fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-2 px-4">
-          <div className="flex items-center gap-1.5 rounded-full border border-white/25 bg-black/45 px-3 py-1.5 backdrop-blur-xl shadow-2xl">
-            {CHAPTER_LABELS.map((c) => {
-              const active = c.id === chapter;
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => setChapter(c.id)}
-                  className={`rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer ${
-                    active
-                      ? "bg-amber-400 text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.5)]"
-                      : "text-white/75 hover:text-white"
-                  }`}
-                >
-                  {c.label}
-                </button>
-              );
-            })}
+        <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-2 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-none">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/25 bg-black/60 px-3.5 py-1.5 backdrop-blur-xl shadow-2xl">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+              Earth Intro
+            </span>
+            {videoMuted && (
+              <button
+                onClick={() => {
+                  const v = introVideoRef.current;
+                  if (v) {
+                    v.muted = false;
+                    v.play().catch(() => {});
+                    setVideoMuted(false);
+                  }
+                }}
+                className="rounded-full border border-sky-300/40 bg-sky-500/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/35 cursor-pointer"
+              >
+                🔊 Sound
+              </button>
+            )}
             <button
               onClick={handleSkip}
-              className="ml-1 rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white transition hover:bg-white/25 cursor-pointer"
+              className="rounded-full bg-gradient-to-r from-amber-400 to-emerald-300 px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-950 shadow transition hover:brightness-105 cursor-pointer"
             >
-              Skip →
+              Enter Kingdoms →
             </button>
           </div>
           <div className="h-0.5 w-56 overflow-hidden rounded-full bg-white/25">
