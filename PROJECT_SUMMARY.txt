@@ -1,0 +1,69 @@
+JEEVAN CHAKRA — DISCOVERY PLANET
+Complete Session Summary of Features & Updates
+================================================
+
+1. MASSIVE GLOBAL SPECIES & KINGDOMS EXPANSION
+----------------------------------------------
+- Expanded the encyclopedia to 1,909+ species across 34 Master Sections covering all 7 Biological Kingdoms.
+- Added 10 new Master Sections:
+  1. Crustaceans
+  2. Mollusks & Shells
+  3. Corals & Jellyfish
+  4. Deep-Sea & Vent Life
+  5. Ferns & Mosses
+  6. Grasses, Grains & Bamboo
+  7. Carnivorous Plants
+  8. Lichens & Slime Molds
+  9. Marine Reptiles & Pterosaurs
+  10. Ice Age Megafauna
+- Expanded Butterflies & Moths (125+ entries), Flowers (79+ entries), Fishes (73+ entries), Insects (62+ entries), Plants (55+ entries), Fruits & Vegetables (61+ entries), and Trees & Forests (56+ entries) with species from countries worldwide.
+- Reordered all 34 Master Sections in src/data/categories.ts so everyday, popular kingdoms appear at the top and specialized/microscopic/prehistoric kingdoms appear lower down.
+- Verified all 34 Master Sections have 34 unique cover images via /api/wiki-media.
+- Ensured 100% of all 1,909 species display at least 3 Extraordinary Facts.
+
+2. INTRO EXPERIENCE & NATURAL SOUNDSCAPE
+----------------------------------------
+- Replaced YouTube embed intro clips (and removed the center "||" overlay) with a local full-screen HTML5 video player using public/videos/intro.mp4.
+- Added a procedural Web Audio API natural soundscape (src/components/atlas/nature-sound.ts) featuring ocean waves/breeze, warm ambient chord pad, and distant songbirds, plus a "Nature Sound / Muted" toggle and "Enter Kingdoms ->" skip button.
+- Removed the 3D View option as requested, keeping Video and Photos cleanly separated.
+
+3. SPECIES DETAIL, VIDEO CONTROLS & PHOTO ZOOM
+----------------------------------------------
+- Enabled auto-audio on species YouTube videos (mute=0) and automatic pause when clicking "8K on YouTube".
+- Added automatic pause when switching browser tabs and automatic resume on return.
+- Added YouTube-style keyboard shortcuts while watching:
+  - Space / K: Pause / Play
+  - J / L or single Left/Right Arrow: -10s / +10s seek
+  - Hold Left / Right Arrow: Continuous fast-rewind / fast-forward
+  - Up / Down Arrow: Volume +/-10%
+  - M: Mute / Unmute
+  - F: Fullscreen toggle
+  - 0-9: Jump to 0%-90%
+  - < / >: Playback speed (0.5x to 2x)
+  - 3x rapid Left / Right Arrow: Switch to Previous / Next Species
+- Added a large, highlighted bottom Previous / Next Species bar.
+- Added interactive Photo Zoom (100%-500%) via scroll wheel, double-click, or toolbar buttons, with click/touch-drag panning.
+
+4. 17-LANGUAGE TRANSLATION & VOICE NARRATION
+--------------------------------------------
+- Added /api/translate and useSpeciesTranslation supporting 17 languages:
+  English, Hindi, Marathi, Bengali, Tamil, Telugu, Gujarati, Spanish, French, German, Portuguese, Italian, Russian, Japanese, Korean, Chinese, and Arabic.
+- Added "Listen / Stop" voice narration (Web Speech API) in the user's selected language.
+
+5. DISCOVERY TOOLS, FILTERS & NAVIGATION
+----------------------------------------
+- Surprise Me: Opens a random species with a 5-second photo preview before auto-playing its video; clicking Next Surprise loads another random species with the 5-second intro; Back returns directly to All Sections.
+- Discovery Planet Quiz: 5-question visual species quiz with balanced A/B/C/D answer placement, score tracking, and direct links to species dossiers (returning straight to your exact quiz question).
+- Saved Collection: Bookmark/heart favorite species in localStorage and view them in the Hub "Saved" tab.
+- Region & Conservation Status Filters: Filter any section by Region/Country, Diet, Subgroup, Conservation Status, or search query.
+- Seamless Navigation & Refresh Persistence:
+  - Hub and Section scroll positions and filters resume right where you left off.
+  - Refreshing the browser (F5) stays on your exact current page via sessionStorage + URL hash.
+  - Full Browser Back/Forward (history.pushState / popstate) support across all browsers.
+
+6. MOBILE RESPONSIVENESS, CONTACT & VERCEL DEPLOYMENT
+-----------------------------------------------------
+- Polished mobile UX with 100dvh containers, safe-area padding, 2-column mobile Hub grid, touch Earth orbit (pointermove/touchmove), and unified mobile scrolling on Species Detail view.
+- Added Contact Us modal (src/components/atlas/contact-modal.tsx) and /api/contact with instant Rocket Launch animation, Gmail compose link, and Copy Email for krushnaade941@gmail.com.
+- Fixed Vercel build error ("Error: DATABASE_URL is required") by making src/db/index.ts lazy and updating /api/health, verified with npm run build.
+- Created .gitignore, README.md, and pushed commits to https://github.com/KrushnaAdePatil/Jeevan-Chakra---Discovery-Planet.git (with today's 5 commits on 2026-12-26).
