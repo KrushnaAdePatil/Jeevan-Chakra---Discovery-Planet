@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import gsap from "gsap";
+import { startNatureSoundscape, type NatureSoundHandle } from "./nature-sound";
 
 export type IntroChapter = "none" | "earth" | "clouds" | "ocean" | "jungle";
 
@@ -125,18 +126,27 @@ export default function EarthDiveScene({
 
   const [chapter, setChapter] = useState<IntroChapter>("none");
   const [progress, setProgress] = useState(0);
-  const [videoMuted, setVideoMuted] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(false);
   const introVideoRef = useRef<HTMLVideoElement | null>(null);
+  const natureSoundRef = useRef<NatureSoundHandle | null>(null);
 
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
+
+  const stopNatureAudio = () => {
+    if (natureSoundRef.current) {
+      natureSoundRef.current.stop();
+      natureSoundRef.current = null;
+    }
+  };
 
   const handleSkip = () => {
     if (timelineRef.current) {
       timelineRef.current.kill();
       timelineRef.current = null;
     }
+    stopNatureAudio();
     cloudOpRef.current = 0;
     rainbowOpRef.current = 0;
     oceanOpRef.current = 0;
@@ -542,6 +552,10 @@ export default function EarthDiveScene({
     }
 
     if (mode === "diving") {
+      stopNatureAudio();
+      setSoundMuted(false);
+      natureSoundRef.current = startNatureSoundscape();
+
       const prog = { p: 0 };
       const tl = gsap.timeline({
         onUpdate: () => {
@@ -553,6 +567,7 @@ export default function EarthDiveScene({
         onComplete: () => {
           const v = introVideoRef.current;
           if (v && v.duration && !v.ended && !v.paused) return;
+          stopNatureAudio();
           cloudOpRef.current = 0;
           rainbowOpRef.current = 0;
           oceanOpRef.current = 0;
@@ -577,10 +592,8 @@ export default function EarthDiveScene({
           if (v) {
             v.currentTime = 0;
             v.muted = false;
-            setVideoMuted(false);
             v.play().catch(() => {
               v.muted = true;
-              setVideoMuted(true);
               v.play().catch(() => {});
             });
           }
@@ -588,6 +601,7 @@ export default function EarthDiveScene({
 
       return () => {
         tl.kill();
+        stopNatureAudio();
       };
     }
 
@@ -714,21 +728,21 @@ export default function EarthDiveScene({
             <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
               Earth Intro
             </span>
-            {videoMuted && (
-              <button
-                onClick={() => {
-                  const v = introVideoRef.current;
-                  if (v) {
-                    v.muted = false;
-                    v.play().catch(() => {});
-                    setVideoMuted(false);
-                  }
-                }}
-                className="rounded-full border border-sky-300/40 bg-sky-500/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/35 cursor-pointer"
-              >
-                🔊 Sound
-              </button>
-            )}
+            <button
+              onClick={() => {
+                const next = !soundMuted;
+                setSoundMuted(next);
+                natureSoundRef.current?.setMuted(next);
+                const v = introVideoRef.current;
+                if (v) {
+                  v.muted = next;
+                  if (!next) v.play().catch(() => {});
+                }
+              }}
+              className="rounded-full border border-sky-300/40 bg-sky-500/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/35 cursor-pointer"
+            >
+              {soundMuted ? "🔇 Muted" : "🔊 Nature Sound"}
+            </button>
             <button
               onClick={handleSkip}
               className="rounded-full bg-gradient-to-r from-amber-400 to-emerald-300 px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-950 shadow transition hover:brightness-105 cursor-pointer"
