@@ -118,7 +118,11 @@ export default function ContactModal({ onClose }: ContactModalProps) {
             <div>
               <h2 className="font-display text-base font-bold">Contact Us</h2>
               <p className="text-[11px] text-white/55">
-                Direct message to {OWNER_EMAIL}
+                Created by{" "}
+                <span className="golden-shimmer-text font-display font-bold tracking-wide">
+                  Krushna Sudhakarrao Ade Patil
+                </span>{" "}
+                · {OWNER_EMAIL}
               </p>
             </div>
           </div>

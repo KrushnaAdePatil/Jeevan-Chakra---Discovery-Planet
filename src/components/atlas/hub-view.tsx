@@ -412,6 +412,12 @@ export default function HubView({
             <span className="ml-2">
               — {CATEGORIES.length} Master Sections · {ALL_SPECIES.length} Species Catalogued Across Earth&rsquo;s Living &amp; Ancient Kingdoms
             </span>
+            <p className="mt-1 text-[11px] text-white/65">
+              Created by{" "}
+              <span className="golden-shimmer-text font-display text-xs font-bold tracking-wider">
+                Krushna Sudhakarrao Ade Patil
+              </span>
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <button

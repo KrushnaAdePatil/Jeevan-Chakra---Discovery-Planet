@@ -317,11 +317,19 @@ export default function JeevanChakraApp() {
               </motion.button>
             </div>
 
-            {/* Bottom Subtle Hint */}
-            <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.24em] text-white/55">
-              <span>Move cursor to orbit</span>
-              <span className="h-1 w-1 rounded-full bg-amber-300/70" />
-              <span>Press Esc anytime to step back</span>
+            {/* Bottom Subtle Hint & Creator Credit */}
+            <div className="flex flex-col items-center gap-1.5 text-center">
+              <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] uppercase tracking-[0.22em] text-white/55 sm:gap-3 sm:text-[11px]">
+                <span>Move cursor to orbit</span>
+                <span className="h-1 w-1 rounded-full bg-amber-300/70" />
+                <span>Press Esc anytime to step back</span>
+              </div>
+              <p className="text-[11px] tracking-wide text-white/65">
+                Created by{" "}
+                <span className="golden-shimmer-text font-display text-xs font-bold tracking-wider">
+                  Krushna Sudhakarrao Ade Patil
+                </span>
+              </p>
             </div>
           </motion.div>
         )}
