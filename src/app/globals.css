@@ -401,24 +401,22 @@ body {
   to   { opacity: 1; transform: scale(1); }
 }
 
-/* 24K Metallic Golden Animated Text Shimmer */
+/* Rare Metallic Golden Animated Text */
 .golden-shimmer-text {
   background: linear-gradient(
     110deg,
-    #b45309 0%,
-    #f59e0b 20%,
-    #fef08a 38%,
-    #ffffff 48%,
-    #fde047 58%,
-    #d97706 78%,
-    #f59e0b 100%
+    #d4a017 0%,
+    #f3c64f 35%,
+    #ffd75e 50%,
+    #f3c64f 65%,
+    #d4a017 100%
   );
-  background-size: 240% auto;
+  background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.35));
-  animation: golden-shimmer 3.2s linear infinite;
+  filter: drop-shadow(0 0 12px rgba(243, 198, 79, 0.4));
+  animation: golden-shimmer 3.6s ease-in-out infinite;
 }
 
 @keyframes golden-shimmer {
